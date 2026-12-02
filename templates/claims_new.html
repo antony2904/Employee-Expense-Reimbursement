@@ -75,9 +75,17 @@
       </div>
 
       <div class="form-group">
-        <label for="receipt_file">Upload Receipt File (PDF / Image)</label>
-        <input id="receipt_file" name="receipt_file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" />
-        <span class="field-hint">Optional if providing a receipt path or attachment reference on the right.</span>
+        <label for="receipt_file">Drag &amp; Drop Receipt File (PDF / Image)</label>
+        <div id="receipt-dropzone" class="dropzone">
+          <input id="receipt_file" name="receipt_file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" />
+          <div class="dropzone-icon">&uarr;</div>
+          <div style="font-size: 13.5px; font-weight: 600;">Drop receipt here or click to browse</div>
+          <div class="field-hint">Supports PDF, PNG, JPG, WEBP, TXT (max 10 MB)</div>
+          <div id="dropzone-file-pill" class="dropzone-file-pill">
+            <span id="dropzone-file-name"></span>
+            <button type="button" id="dropzone-clear-btn" class="btn btn-secondary btn-sm">Clear</button>
+          </div>
+        </div>
       </div>
 
       <div class="form-group">

@@ -132,8 +132,25 @@
     </div>
 
     {% if my_claims %}
+    <div class="filter-toolbar">
+      <div class="chip-group">
+        <button type="button" class="filter-chip active" data-status-filter="ALL">All</button>
+        <button type="button" class="filter-chip" data-status-filter="Draft">Draft</button>
+        <button type="button" class="filter-chip" data-status-filter="Submitted">Submitted</button>
+        <button type="button" class="filter-chip" data-status-filter="Approved">Approved</button>
+        <button type="button" class="filter-chip" data-status-filter="Rejected">Rejected</button>
+        <button type="button" class="filter-chip" data-status-filter="Paid">Paid</button>
+      </div>
+      <input
+        id="my-claims-search"
+        type="search"
+        placeholder="Search claim #, category, or description…"
+        style="max-width: 260px;"
+      />
+    </div>
+
     <div class="table-wrap">
-      <table>
+      <table id="my-claims-table">
         <thead>
           <tr>
             <th>Claim #</th>
@@ -147,7 +164,7 @@
         </thead>
         <tbody>
           {% for c in my_claims %}
-          <tr>
+          <tr data-status="{{ c.status }}">
             <td>
               <a href="{{ url_for('web.claim_detail', claim_id=c.id) }}"><strong>{{ c.claim_number }}</strong></a>
               {% if c.limit_info.exceeded %}
@@ -178,24 +195,49 @@
     {% endif %}
   </div>
 
-  <div class="card animate-in">
-    <div class="card-header">
-      <h2 class="card-title">Monthly Category Limits</h2>
-    </div>
-    <p class="field-hint" style="margin-top: 0;">Your non-rejected spend across all months vs. monthly policy caps.</p>
-    {% for lim in category_limits %}
-      {% set cat_total = my_summary.by_category.get(lim.category, {}).get('amount', 0.0) %}
-      {% set pct = (cat_total / lim.monthly_limit * 100) if lim.monthly_limit > 0 else 0 %}
-      <div class="meter-row">
-        <div class="meter-header">
-          <span><strong>{{ lim.category }}</strong></span>
-          <span>${{ "%.0f"|format(cat_total) }} / ${{ "%.0f"|format(lim.monthly_limit) }}</span>
-        </div>
-        <div class="meter-track">
-          <div class="meter-fill {% if pct > 100 %}warn{% endif %}" data-percent="{{ pct }}"></div>
-        </div>
+  <div class="grid" style="gap: 18px;">
+    {% set donut_data = [
+      {"label": "Draft", "count": my_summary.by_status["Draft"].count, "amount": my_summary.by_status["Draft"].amount, "color": "#94a3b8"},
+      {"label": "Submitted", "count": my_summary.by_status["Submitted"].count, "amount": my_summary.by_status["Submitted"].amount, "color": "#f59e0b"},
+      {"label": "Approved", "count": my_summary.by_status["Approved"].count, "amount": my_summary.by_status["Approved"].amount, "color": "#0ea5e9"},
+      {"label": "Rejected", "count": my_summary.by_status["Rejected"].count, "amount": my_summary.by_status["Rejected"].amount, "color": "#ef4444"},
+      {"label": "Paid", "count": my_summary.by_status["Paid"].count, "amount": my_summary.by_status["Paid"].amount, "color": "#10b981"}
+    ] %}
+    <div class="card animate-in">
+      <div class="card-header">
+        <h2 class="card-title">Claim Status Breakdown</h2>
       </div>
-    {% endfor %}
+      <div class="chart-layout" data-donut-chart='{{ donut_data | tojson }}'>
+        <div class="donut-wrap">
+          <svg class="donut-svg" viewBox="0 0 170 170"></svg>
+          <div class="donut-center">
+            <div class="donut-center-value">$0.00</div>
+            <div class="donut-center-label">Total Amount</div>
+          </div>
+        </div>
+        <div class="chart-legend"></div>
+      </div>
+    </div>
+
+    <div class="card animate-in">
+      <div class="card-header">
+        <h2 class="card-title">Monthly Category Limits</h2>
+      </div>
+      <p class="field-hint" style="margin-top: 0;">Your non-rejected spend across all months vs. monthly policy caps.</p>
+      {% for lim in category_limits %}
+        {% set cat_total = my_summary.by_category.get(lim.category, {}).get('amount', 0.0) %}
+        {% set pct = (cat_total / lim.monthly_limit * 100) if lim.monthly_limit > 0 else 0 %}
+        <div class="meter-row">
+          <div class="meter-header">
+            <span><strong>{{ lim.category }}</strong></span>
+            <span>${{ "%.0f"|format(cat_total) }} / ${{ "%.0f"|format(lim.monthly_limit) }}</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill {% if pct > 100 %}warn{% endif %}" data-percent="{{ pct }}"></div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
   </div>
 </div>
 {% endblock %}

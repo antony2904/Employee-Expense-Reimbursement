@@ -102,6 +102,51 @@
 </div>
 
 <div class="grid grid-2" style="margin-bottom: 20px;">
+  {% set report_donut = [
+    {"label": "Draft", "count": report.summary.by_status["Draft"].count, "amount": report.summary.by_status["Draft"].amount, "color": "#94a3b8"},
+    {"label": "Submitted", "count": report.summary.by_status["Submitted"].count, "amount": report.summary.by_status["Submitted"].amount, "color": "#f59e0b"},
+    {"label": "Approved", "count": report.summary.by_status["Approved"].count, "amount": report.summary.by_status["Approved"].amount, "color": "#0ea5e9"},
+    {"label": "Rejected", "count": report.summary.by_status["Rejected"].count, "amount": report.summary.by_status["Rejected"].amount, "color": "#ef4444"},
+    {"label": "Paid", "count": report.summary.by_status["Paid"].count, "amount": report.summary.by_status["Paid"].amount, "color": "#10b981"}
+  ] %}
+  <div class="card animate-in">
+    <h3 class="card-title" style="margin-bottom: 14px;">Interactive Status Breakdown</h3>
+    <div class="chart-layout" data-donut-chart='{{ report_donut | tojson }}'>
+      <div class="donut-wrap">
+        <svg class="donut-svg" viewBox="0 0 170 170"></svg>
+        <div class="donut-center">
+          <div class="donut-center-value">$0.00</div>
+          <div class="donut-center-label">Total Amount</div>
+        </div>
+      </div>
+      <div class="chart-legend"></div>
+    </div>
+  </div>
+
+  <div class="card animate-in">
+    <h3 class="card-title" style="margin-bottom: 14px;">Department Spend Distribution</h3>
+    {% set max_dept = namespace(val=1.0) %}
+    {% for dept, stats in report.summary.by_department.items() %}
+      {% if stats.amount > max_dept.val %}{% set max_dept.val = stats.amount %}{% endif %}
+    {% endfor %}
+    {% for dept, stats in report.summary.by_department.items() %}
+      {% set pct = (stats.amount / max_dept.val * 100) if max_dept.val > 0 else 0 %}
+      <div class="hbar-row">
+        <div class="hbar-label">
+          <span><strong>{{ dept }}</strong> <span class="field-hint">({{ stats.count }} claim{{ '' if stats.count == 1 else 's' }})</span></span>
+          <strong>${{ "%.2f"|format(stats.amount) }}</strong>
+        </div>
+        <div class="hbar-track">
+          <div class="hbar-fill" data-percent="{{ pct }}"></div>
+        </div>
+      </div>
+    {% else %}
+      <p class="field-hint">No department claims match the current filter.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom: 20px;">
   <div class="card animate-in">
     <h3 class="card-title" style="margin-bottom: 12px;">Breakdown by Department</h3>
     <table>
