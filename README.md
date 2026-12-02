@@ -72,6 +72,15 @@ flowchart LR
 
 ---
 
+## Cloud Deployment (Railway / Render)
+
+The repository is ready for zero-config Python PaaS hosting using **Gunicorn** (`Procfile`, `render.yaml`, and WSGI entrypoint `app:app` which automatically initializes and seeds the SQLite database if empty on first boot):
+
+- **Render:** Create a new Web Service or Blueprint from `https://github.com/antony2904/Employee-Expense-Reimbursement` (`render.yaml` configures `pip install -r requirements.txt` and `gunicorn app:app --bind 0.0.0.0:$PORT`).
+- **Railway:** Connect the GitHub repository; Railway detects `requirements.txt` and `Procfile` automatically.
+
+---
+
 ## Business Rules & Acceptance Criteria
 
 - **Validation:** Amount must be strictly `> 0`; expense date cannot be in the future; submitting requires a receipt file or attachment reference.
