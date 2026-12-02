@@ -2,6 +2,8 @@
 
 **Project 03 · Finance Operations / Approval Workflow**
 
+**Live App:** https://employee-expense-reimbursement-j6h5.onrender.com
+
 A clean, modular, full-stack web application built with **Python, Flask, SQLite, and vanilla HTML/CSS/JS** to replace informal chat-based expense requests with a transparent, auditable reimbursement workflow.
 
 ---
@@ -73,6 +75,8 @@ flowchart LR
 ---
 
 ## Cloud Deployment (Railway / Render)
+
+- **Live Deployment (Render):** https://employee-expense-reimbursement-j6h5.onrender.com
 
 The repository is ready for zero-config Python PaaS hosting using **Gunicorn** (`Procfile`, `render.yaml`, and WSGI entrypoint `app:app` which automatically initializes and seeds the SQLite database if empty on first boot):
 
