@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}ExpenseFlow · Finance Operations{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  {% if current_user %}
+  <div class="app-shell">
+    <aside class="sidebar no-print">
+      <div class="brand">
+        <div class="brand-mark">EF</div>
+        <div>
+          <div class="brand-title">ExpenseFlow</div>
+          <div class="brand-sub">Finance Operations</div>
+        </div>
+      </div>
+
+      <nav class="nav-links">
+        <div class="nav-section-label">Workspace</div>
+        <a class="nav-link {% if request.endpoint == 'web.dashboard' %}active{% endif %}" href="{{ url_for('web.dashboard') }}">
+          <span>Dashboard</span>
+        </a>
+        <a class="nav-link {% if request.endpoint == 'web.new_claim' %}active{% endif %}" href="{{ url_for('web.new_claim') }}">
+          <span>+ Submit Expense</span>
+        </a>
+
+        {% if current_user.role == 'manager' %}
+        <div class="nav-section-label">Manager Controls</div>
+        <a class="nav-link {% if request.endpoint == 'web.approvals' %}active{% endif %}" href="{{ url_for('web.approvals') }}">
+          <span>Approval Queue</span>
+        </a>
+        {% endif %}
+
+        {% if current_user.role == 'finance' %}
+        <div class="nav-section-label">Finance Controls</div>
+        <a class="nav-link {% if request.endpoint == 'web.finance_queue' %}active{% endif %}" href="{{ url_for('web.finance_queue') }}">
+          <span>Payout Queue</span>
+        </a>
+        {% endif %}
+
+        <div class="nav-section-label">Reporting & Directory</div>
+        <a class="nav-link {% if request.endpoint == 'web.reports' %}active{% endif %}" href="{{ url_for('web.reports') }}">
+          <span>Reports &amp; CSV</span>
+        </a>
+        <a class="nav-link {% if request.endpoint == 'web.employee_print_summary' %}active{% endif %}" href="{{ url_for('web.employee_print_summary', employee_id=current_user.employee_id) }}">
+          <span>My Printable Summary</span>
+        </a>
+        {% if current_user.role in ['manager', 'finance'] %}
+        <a class="nav-link {% if request.endpoint == 'web.employees' %}active{% endif %}" href="{{ url_for('web.employees') }}">
+          <span>Employee Profiles</span>
+        </a>
+        {% endif %}
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="user-name">{{ current_user.name }}</div>
+          <div class="user-meta">{{ current_user.employee_id }} · {{ current_user.department }}</div>
+          <div style="margin-top: 6px;">
+            <span class="role-pill">{{ current_user.role }}</span>
+          </div>
+        </div>
+        <form action="{{ url_for('web.logout') }}" method="post">
+          <button type="submit" class="btn btn-secondary btn-sm btn-block">Sign Out</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar no-print">
+        <div class="topbar-title">{% block page_title %}Expense Reimbursement{% endblock %}</div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span class="field-hint">{{ company_name }}</span>
+          <a href="{{ url_for('web.new_claim') }}" class="btn btn-primary btn-sm">+ New Claim</a>
+        </div>
+      </header>
+
+      <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+          <div class="flash-stack no-print">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category if category in ['success', 'error', 'warning', 'info'] else 'info' }}">
+                <span>{{ message }}</span>
+                <button type="button" class="alert-close" aria-label="Dismiss">&times;</button>
+              </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% else %}
+    {% block auth_content %}{% endblock %}
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

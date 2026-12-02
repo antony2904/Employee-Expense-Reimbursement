@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Approval Queue · ExpenseFlow{% endblock %}
+{% block page_title %}Manager Approval Queue{% endblock %}
+
+{% block content %}
+<div class="card animate-in" style="margin-bottom: 22px;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Pending Submitted Claims ({{ queue|length }})</h2>
+      <div class="field-hint">
+        Draft claims are strictly excluded from this queue. Every approval or rejection requires a mandatory decision note.
+      </div>
+    </div>
+  </div>
+
+  {% if queue %}
+  <div class="grid" style="gap: 14px;">
+    {% for c in queue %}
+    <div class="card" style="background: var(--bg-subtle); border-left: 4px solid {{ 'var(--danger)' if c.limit_info.exceeded else 'var(--warning)' }};">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 10px;">
+        <div>
+          <a href="{{ url_for('web.claim_detail', claim_id=c.id) }}" style="font-size: 16px; font-weight: 700;">
+            {{ c.claim_number }}
+          </a>
+          <span class="badge badge-submitted" style="margin-left: 8px;">{{ c.status }}</span>
+          {% if c.limit_info.exceeded %}
+            <span class="badge badge-rejected" style="margin-left: 4px;">
+              Exceeds {{ c.category }} Limit (${{ "%.2f"|format(c.limit_info.existing_spend) }} / ${{ "%.2f"|format(c.limit_info.monthly_limit) }})
+            </span>
+          {% endif %}
+          <div class="field-hint" style="margin-top: 4px;">
+            <strong>{{ c.employee_name }}</strong> ({{ c.employee_id }} · {{ c.department }}) ·
+            Date: {{ c.expense_date }} · {{ c.category }} · {{ c.payment_method }}
+          </div>
+          <div style="margin-top: 6px; font-size: 14px;">{{ c.description }}</div>
+          <div class="field-hint" style="margin-top: 4px;">Receipt: <code>{{ c.receipt_reference }}</code></div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 22px; font-weight: 800;">${{ "%.2f"|format(c.amount) }}</div>
+          <a href="{{ url_for('web.claim_detail', claim_id=c.id) }}" class="btn btn-secondary btn-sm" style="margin-top: 6px;">Inspect Audit</a>
+        </div>
+      </div>
+
+      {% if c.can_review %}
+      <form method="post" action="{{ url_for('web.review_claim_route', claim_id=c.id) }}" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+        <input type="hidden" name="next" value="{{ url_for('web.approvals') }}" />
+        <input
+          type="text"
+          name="decision_note"
+          placeholder="Mandatory decision note or rejection reason…"
+          style="flex: 1; min-width: 240px;"
+          required
+        />
+        <button type="submit" name="decision" value="Approved" class="btn btn-success btn-sm">Approve</button>
+        <button type="submit" name="decision" value="Rejected" class="btn btn-danger btn-sm">Reject</button>
+      </form>
+      {% else %}
+      <div class="alert alert-error" style="margin: 8px 0 0;">
+        <span>Self-submitted claim: another manager must review this claim.</span>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="field-hint">No submitted claims are waiting for review.</p>
+  {% endif %}
+</div>
+
+<div class="card animate-in">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Reviewed Claim History ({{ history|length }})</h2>
+      <div class="field-hint">Rejected claims are preserved permanently with their decision notes.</div>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Claim #</th>
+          <th>Employee</th>
+          <th>Date</th>
+          <th>Category</th>
+          <th class="num">Amount</th>
+          <th>Status</th>
+          <th>Reviewed By</th>
+          <th>Decision Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in history %}
+        <tr>
+          <td><a href="{{ url_for('web.claim_detail', claim_id=c.id) }}"><strong>{{ c.claim_number }}</strong></a></td>
+          <td>{{ c.employee_name }} <span class="field-hint">({{ c.department }})</span></td>
+          <td>{{ c.expense_date }}</td>
+          <td>{{ c.category }}</td>
+          <td class="num">${{ "%.2f"|format(c.amount) }}</td>
+          <td><span class="badge badge-{{ c.status|lower }}">{{ c.status }}</span></td>
+          <td>{{ c.reviewed_by_name or '—' }}</td>
+          <td>{{ c.decision_note or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

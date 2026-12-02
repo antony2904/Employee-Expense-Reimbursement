@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Draft Claim' if claim else 'Submit Expense Claim' }} · ExpenseFlow{% endblock %}
+{% block page_title %}{{ 'Edit Draft Claim ' + claim.claim_number if claim else 'Submit New Expense Claim' }}{% endblock %}
+
+{% block content %}
+<div class="grid grid-3" style="align-items: start;">
+  <div class="card animate-in" style="grid-column: span 2;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ 'Update Draft Claim' if claim else 'Expense Claim Details' }}</h2>
+        <div class="field-hint">Amount must exceed $0.00 and expense date cannot be in the future.</div>
+      </div>
+    </div>
+
+    <div id="limit-warning-banner" class="alert alert-warning" style="display: none; margin-bottom: 16px;"></div>
+
+    <form
+      id="claim-form"
+      data-claim-id="{{ claim.id if claim else '' }}"
+      method="post"
+      enctype="multipart/form-data"
+      class="form-grid"
+    >
+      <div class="form-group">
+        <label for="expense_date">Expense Date *</label>
+        <input
+          id="expense_date"
+          name="expense_date"
+          type="date"
+          max="{{ today_iso }}"
+          value="{{ request.form.get('expense_date') or (claim.expense_date if claim else today_iso) }}"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="category">Category *</label>
+        {% set selected_cat = request.form.get('category') or (claim.category if claim else '') %}
+        <select id="category" name="category" required>
+          <option value="">Select category…</option>
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if selected_cat == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="amount">Amount (USD) *</label>
+        <input
+          id="amount"
+          name="amount"
+          type="number"
+          step="0.01"
+          min="0.01"
+          placeholder="0.00"
+          value="{{ request.form.get('amount') or ('%.2f'|format(claim.amount) if claim else '') }}"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="payment_method">Payment Method *</label>
+        {% set selected_pm = request.form.get('payment_method') or (claim.payment_method if claim else '') %}
+        <select id="payment_method" name="payment_method" required>
+          <option value="">Select payment method…</option>
+          {% for pm in payment_methods %}
+            <option value="{{ pm }}" {% if selected_pm == pm %}selected{% endif %}>{{ pm }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group full">
+        <label for="description">Business Purpose / Description *</label>
+        <textarea id="description" name="description" rows="3" placeholder="e.g., Client lunch with Acme procurement team in Chicago" required>{{ request.form.get('description') or (claim.description if claim else '') }}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="receipt_file">Upload Receipt File (PDF / Image)</label>
+        <input id="receipt_file" name="receipt_file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" />
+        <span class="field-hint">Optional if providing a receipt path or attachment reference on the right.</span>
+      </div>
+
+      <div class="form-group">
+        <label for="receipt_reference">Or Receipt Path / Attachment Reference</label>
+        <input
+          id="receipt_reference"
+          name="receipt_reference"
+          type="text"
+          placeholder="e.g., receipts/2026-11-flight.pdf or INV-9941"
+          value="{{ request.form.get('receipt_reference') or (claim.receipt_reference if claim else '') }}"
+        />
+        <span class="field-hint">Required before submitting for manager approval.</span>
+      </div>
+
+      <div class="form-group full" style="flex-direction: row; gap: 12px; margin-top: 8px;">
+        <button type="submit" name="action" value="draft" class="btn btn-secondary">
+          Save as Draft
+        </button>
+        <button type="submit" name="action" value="submit" class="btn btn-primary">
+          Submit for Approval
+        </button>
+        <a href="{{ url_for('web.dashboard') }}" class="btn btn-secondary" style="margin-left: auto;">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="card animate-in">
+    <div class="card-header">
+      <h2 class="card-title">Policy &amp; Monthly Limits</h2>
+    </div>
+    <ul style="padding-left: 18px; margin: 0 0 16px; font-size: 13px; color: var(--text-secondary);">
+      <li>Amounts must be strictly greater than $0.00.</li>
+      <li>Future-dated expenses are rejected automatically.</li>
+      <li>Drafts remain private and are excluded from the manager queue.</li>
+      <li>Receipts are mandatory when submitting a claim.</li>
+    </ul>
+    <div style="border-top: 1px solid var(--border); padding-top: 14px;">
+      <div style="font-size: 12.5px; font-weight: 700; margin-bottom: 10px;">Monthly Category Thresholds</div>
+      {% for lim in category_limits %}
+      <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; border-bottom: 1px dashed var(--border);">
+        <span>{{ lim.category }}</span>
+        <strong>${{ "%.2f"|format(lim.monthly_limit) }}</strong>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

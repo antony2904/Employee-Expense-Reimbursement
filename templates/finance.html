@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Finance Payout Queue · ExpenseFlow{% endblock %}
+{% block page_title %}Finance Reimbursement Queue{% endblock %}
+
+{% block content %}
+<div class="card animate-in" style="margin-bottom: 22px;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Approved Claims Ready for Payment ({{ approved_claims|length }})</h2>
+      <div class="field-hint">Only Approved claims can be marked Paid. Record payment date and bank/ACH reference.</div>
+    </div>
+    <a href="{{ url_for('web.reports', status='Approved') }}" class="btn btn-secondary btn-sm">Filter Approved in Reports</a>
+  </div>
+
+  {% if approved_claims %}
+  <div class="grid" style="gap: 14px;">
+    {% for c in approved_claims %}
+    <div class="card" style="background: var(--bg-subtle); border-left: 4px solid var(--info);">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;">
+        <div>
+          <a href="{{ url_for('web.claim_detail', claim_id=c.id) }}" style="font-size: 16px; font-weight: 700;">
+            {{ c.claim_number }}
+          </a>
+          <span class="badge badge-approved" style="margin-left: 8px;">Approved</span>
+          <div class="field-hint" style="margin-top: 4px;">
+            <strong>{{ c.employee_name }}</strong> ({{ c.employee_id }} · {{ c.department }}) ·
+            Expense Date: {{ c.expense_date }} · Approved by {{ c.reviewed_by_name }}
+          </div>
+          <div style="margin-top: 4px;">{{ c.description }}</div>
+          <div class="field-hint" style="margin-top: 2px;">Approval Note: {{ c.decision_note }}</div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 22px; font-weight: 800;">${{ "%.2f"|format(c.amount) }}</div>
+          <div class="field-hint">{{ c.payment_method }}</div>
+        </div>
+      </div>
+
+      <form method="post" action="{{ url_for('web.pay_claim_route', claim_id=c.id) }}" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);">
+        <input type="hidden" name="next" value="{{ url_for('web.finance_queue') }}" />
+        <input type="date" name="payment_date" max="{{ today_iso }}" value="{{ today_iso }}" style="width: 170px;" required />
+        <input type="text" name="payment_reference" placeholder="Payment Ref (e.g., ACH-20261202-019)" style="flex: 1; min-width: 240px;" required />
+        <button type="submit" class="btn btn-success btn-sm">Mark Paid</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="field-hint">No approved claims are pending payment.</p>
+  {% endif %}
+</div>
+
+<div class="card animate-in">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Completed Reimbursements ({{ paid_claims|length }})</h2>
+      <div class="field-hint">Paid claims with recorded payment date and reference.</div>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Claim #</th>
+          <th>Employee</th>
+          <th>Department</th>
+          <th>Category</th>
+          <th class="num">Amount</th>
+          <th>Payment Date</th>
+          <th>Payment Reference</th>
+          <th>Paid By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in paid_claims %}
+        <tr>
+          <td><a href="{{ url_for('web.claim_detail', claim_id=c.id) }}"><strong>{{ c.claim_number }}</strong></a></td>
+          <td>{{ c.employee_name }}</td>
+          <td>{{ c.department }}</td>
+          <td>{{ c.category }}</td>
+          <td class="num">${{ "%.2f"|format(c.amount) }}</td>
+          <td>{{ c.payment_date }}</td>
+          <td><code>{{ c.payment_reference }}</code></td>
+          <td>{{ c.paid_by_name }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

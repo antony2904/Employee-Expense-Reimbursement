@@ -1,0 +1,10 @@
+Claim Number,Employee ID,Employee Name,Department,Expense Date,Category,Description,Amount,Payment Method,Receipt Reference,Status,Reviewed By,Decision Note,Payment Date,Payment Reference
+EXP-2026-0006,EMP-005,Priya Nair,Sales,2026-12-02,Meals,Enterprise renewal dinner in NYC (exceeds $400/mo Meals cap),435.00,Personal Card,sample_receipts/sales_dinner_nyc.txt,Submitted,,,,
+EXP-2026-0005,EMP-005,Priya Nair,Sales,2026-12-01,Meals,Client working lunch with Acme procurement leads,148.00,Personal Card,sample_receipts/team_lunch_acme.txt,Submitted,,,,
+EXP-2026-0007,EMP-002,Marcus Vance,Engineering,2026-11-28,Travel,Airport shuttle transfer for engineering offsite,68.40,Personal Card,sample_receipts/conference_uber.txt,Submitted,,,,
+EXP-2026-0004,EMP-008,Daniel Kim,Operations,2026-11-24,Office Purchases,Warehouse label rolls and thermal printer toner,112.75,Cash,sample_receipts/ops_supplies.txt,Approved,Marcus Vance,Essential warehouse consumables.,,
+EXP-2026-0003,EMP-001,Maya Lin,Engineering,2026-11-22,Office Purchases,Ergonomic keyboard and wireless mouse for home workstation,189.99,Personal Card,sample_receipts/ergonomic_keyboard.txt,Approved,Marcus Vance,Approved under WFH equipment stipend.,,
+EXP-2026-0008,EMP-011,Chloe Martin,Product,2026-11-18,Office Purchases,Personal noise-canceling headphones without pre-approval,349.00,Personal Card,sample_receipts/unapproved_gadget.txt,Rejected,Marcus Vance,Headphones above $150 require prior IT/Manager pre-approval.,,
+EXP-2026-0002,EMP-005,Priya Nair,Sales,2026-11-13,Lodging,2-night hotel stay during Austin enterprise summit,490.00,Personal Card,sample_receipts/hotel_austin.txt,Paid,Liam O'Connor,Within summit travel policy.,2026-11-20,ACH-2026-00102
+EXP-2026-0001,EMP-001,Maya Lin,Engineering,2026-11-10,Travel,Roundtrip flight to Chicago for customer architecture workshop,642.50,Personal Card,sample_receipts/flight_chicago.txt,Paid,Marcus Vance,Approved for Q4 architecture workshop.,2026-11-17,ACH-2026-00101
+TOTAL,,8 claim(s),,,,,2435.64,,,,,,,

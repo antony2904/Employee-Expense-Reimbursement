@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Printable Summary · {{ data.employee.employee_id }}{% endblock %}
+{% block page_title %}Printable Employee Expense Summary{% endblock %}
+
+{% block content %}
+<div class="no-print" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+  <a href="{{ url_for('web.reports', employee_id=data.employee.employee_id) }}" class="btn btn-secondary btn-sm">&larr; Back to Reports</a>
+  <button type="button" onclick="window.print()" class="btn btn-primary">Print / Save as PDF</button>
+</div>
+
+<div class="card animate-in" style="padding: 32px;">
+  <div style="display: flex; justify-content: space-between; border-bottom: 2px solid var(--text-primary); padding-bottom: 16px; margin-bottom: 20px;">
+    <div>
+      <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted);">
+        {{ company_name }}
+      </div>
+      <h1 style="margin: 4px 0 0; font-size: 24px;">Employee Expense Reimbursement Statement</h1>
+    </div>
+    <div style="text-align: right; font-size: 13px; color: var(--text-secondary);">
+      <div><strong>Generated:</strong> {{ data.generated_at }}</div>
+      <div><strong>Scope:</strong> {{ data.filters.date_from or 'All dates' }} &rarr; {{ data.filters.date_to or 'Present' }}</div>
+    </div>
+  </div>
+
+  <div class="grid grid-4" style="margin-bottom: 22px; background: var(--bg-subtle); padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+    <div>
+      <div class="field-hint">Employee</div>
+      <strong>{{ data.employee.name }}</strong>
+    </div>
+    <div>
+      <div class="field-hint">Employee ID</div>
+      <strong>{{ data.employee.employee_id }}</strong>
+    </div>
+    <div>
+      <div class="field-hint">Department</div>
+      <strong>{{ data.employee.department }}</strong>
+    </div>
+    <div>
+      <div class="field-hint">Email</div>
+      <strong>{{ data.employee.email }}</strong>
+    </div>
+  </div>
+
+  <div class="grid grid-4" style="margin-bottom: 22px;">
+    <div class="card">
+      <div class="kpi-label">Total Claims</div>
+      <div class="kpi-value" style="font-size: 22px;">{{ data.summary.total_count }}</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Total Claimed</div>
+      <div class="kpi-value" style="font-size: 22px;">${{ "%.2f"|format(data.summary.total_amount) }}</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Paid Amount</div>
+      <div class="kpi-value" style="font-size: 22px; color: var(--success);">${{ "%.2f"|format(data.summary.by_status['Paid'].amount) }}</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Approved / Unpaid</div>
+      <div class="kpi-value" style="font-size: 22px; color: var(--info);">${{ "%.2f"|format(data.summary.by_status['Approved'].amount) }}</div>
+    </div>
+  </div>
+
+  <h3 class="card-title" style="margin-bottom: 10px;">Itemized Claims</h3>
+  <table style="margin-bottom: 24px;">
+    <thead>
+      <tr>
+        <th>Claim #</th>
+        <th>Date</th>
+        <th>Category</th>
+        <th>Description</th>
+        <th>Receipt Ref</th>
+        <th>Status</th>
+        <th>Payment Ref</th>
+        <th class="num">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in data.claims %}
+      <tr>
+        <td>{{ c.claim_number }}</td>
+        <td>{{ c.expense_date }}</td>
+        <td>{{ c.category }}</td>
+        <td>{{ c.description }}</td>
+        <td>{{ c.receipt_reference or '—' }}</td>
+        <td>{{ c.status }}</td>
+        <td>{{ c.payment_reference or '—' }}</td>
+        <td class="num">${{ "%.2f"|format(c.amount) }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="field-hint">No expense claims found for this period.</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="7" style="text-align: right; font-weight: 700; padding: 12px;">Grand Total</td>
+        <td class="num" style="font-size: 16px; padding: 12px;">${{ "%.2f"|format(data.summary.total_amount) }}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 13px;">
+    <div>
+      <div style="margin-bottom: 28px; color: var(--text-muted);">Employee Attestation Signature</div>
+      <div style="border-top: 1px solid var(--text-secondary); padding-top: 4px;">{{ data.employee.name }} ({{ data.employee.employee_id }})</div>
+    </div>
+    <div>
+      <div style="margin-bottom: 28px; color: var(--text-muted);">Finance Verification Signature</div>
+      <div style="border-top: 1px solid var(--text-secondary); padding-top: 4px;">Finance Operations Sign-Off</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

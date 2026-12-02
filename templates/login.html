@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Sign In · ExpenseFlow{% endblock %}
+
+{% block auth_content %}
+<div class="login-shell">
+  <section class="login-hero">
+    <div>
+      <span class="role-pill">Finance Operations · Workflow 03</span>
+      <h1>Transparent Employee Expense Reimbursement</h1>
+      <p style="color: #cbd5e1; max-width: 480px; font-size: 15px;">
+        Replace scattered chat messages and missing receipts with a structured, auditable
+        approval workflow from submission to reimbursement payout.
+      </p>
+
+      <div class="login-hero-cards">
+        <div class="hero-chip">
+          <div style="font-size: 12px; color: #94a3b8;">Stage 1</div>
+          <div style="font-weight: 700; margin-top: 4px;">Draft &amp; Submit</div>
+          <div style="font-size: 12px; color: #cbd5e1; margin-top: 4px;">Receipts, validation &amp; monthly limit alerts.</div>
+        </div>
+        <div class="hero-chip">
+          <div style="font-size: 12px; color: #94a3b8;">Stage 2</div>
+          <div style="font-weight: 700; margin-top: 4px;">Manager Review</div>
+          <div style="font-size: 12px; color: #cbd5e1; margin-top: 4px;">Mandatory notes &amp; strict no-self-approval.</div>
+        </div>
+        <div class="hero-chip">
+          <div style="font-size: 12px; color: #94a3b8;">Stage 3</div>
+          <div style="font-weight: 700; margin-top: 4px;">Finance Payout</div>
+          <div style="font-size: 12px; color: #cbd5e1; margin-top: 4px;">Payment ref tracking &amp; reconciled CSV reports.</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="font-size: 12.5px; color: #94a3b8;">
+      {{ company_name }} · Role-Based Access &amp; Full Audit Trail
+    </div>
+  </section>
+
+  <section class="login-panel">
+    <div class="login-box animate-in">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category if category in ['success', 'error', 'warning', 'info'] else 'info' }}">
+              <span>{{ message }}</span>
+              <button type="button" class="alert-close" aria-label="Dismiss">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="card" style="padding: 28px;">
+        <h2 style="margin: 0 0 6px; font-size: 22px;">Sign in to ExpenseFlow</h2>
+        <p class="field-hint" style="margin: 0 0 20px;">Use your Employee ID or corporate email.</p>
+
+        <form method="post" action="{{ url_for('web.login') }}" class="grid" style="gap: 14px;">
+          <div class="form-group">
+            <label for="identifier">Employee ID or Email</label>
+            <input id="identifier" name="identifier" type="text" placeholder="EMP-001 or alex.rivera@northstar.io" required />
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" placeholder="••••••••" required />
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+        </form>
+
+        <div style="margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border);">
+          <div class="field-hint" style="font-weight: 600; margin-bottom: 8px;">
+            Quick-Fill Demo Accounts (Password: <code>password123</code>)
+          </div>
+          <div class="demo-accounts">
+            <button type="button" class="demo-btn" data-demo-id="EMP-001" data-demo-password="password123">
+              <div>
+                <strong>Maya Lin (EMP-001)</strong>
+                <div class="field-hint">Engineering · Submits &amp; tracks claims</div>
+              </div>
+              <span class="role-pill role-pill-dark">Employee</span>
+            </button>
+            <button type="button" class="demo-btn" data-demo-id="EMP-002" data-demo-password="password123">
+              <div>
+                <strong>Marcus Vance (EMP-002)</strong>
+                <div class="field-hint">Engineering · Approves / rejects team claims</div>
+              </div>
+              <span class="role-pill role-pill-dark">Manager</span>
+            </button>
+            <button type="button" class="demo-btn" data-demo-id="EMP-003" data-demo-password="password123">
+              <div>
+                <strong>Elena Rostova (EMP-003)</strong>
+                <div class="field-hint">Finance · Reimburses approved claims &amp; reports</div>
+              </div>
+              <span class="role-pill role-pill-dark">Finance</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

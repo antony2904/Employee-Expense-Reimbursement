@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}{{ claim.claim_number }} · ExpenseFlow{% endblock %}
+{% block page_title %}Claim {{ claim.claim_number }}{% endblock %}
+
+{% block content %}
+<div class="card animate-in" style="margin-bottom: 20px;">
+  <div class="card-header">
+    <div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <h2 class="card-title" style="font-size: 20px;">{{ claim.claim_number }}</h2>
+        <span class="badge badge-{{ claim.status|lower }}">{{ claim.status }}</span>
+        {% if claim.limit_info.exceeded %}
+          <span class="badge badge-rejected">Monthly Category Limit Exceeded</span>
+        {% endif %}
+      </div>
+      <div class="field-hint" style="margin-top: 4px;">
+        Submitted by <strong>{{ claim.employee_name }}</strong> ({{ claim.employee_id }} · {{ claim.department }})
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 8px;">
+      {% if claim.status == 'Draft' and claim.employee_id == current_user.employee_id %}
+        <a href="{{ url_for('web.edit_claim', claim_id=claim.id) }}" class="btn btn-secondary btn-sm">Edit Draft</a>
+        <form method="post" action="{{ url_for('web.submit_claim_route', claim_id=claim.id) }}">
+          <button type="submit" class="btn btn-primary btn-sm">Submit for Approval</button>
+        </form>
+      {% endif %}
+      <a href="{{ url_for('web.employee_print_summary', employee_id=claim.employee_id) }}" class="btn btn-secondary btn-sm">Employee Summary</a>
+    </div>
+  </div>
+
+  <!-- Animated 5-Stage Workflow Stepper -->
+  {% set s = claim.status %}
+  <div class="stepper">
+    <div class="step completed">
+      <div class="step-dot">1</div>
+      <div class="step-label">Draft</div>
+    </div>
+    <div class="step {% if s == 'Submitted' %}active{% elif s in ['Approved', 'Rejected', 'Paid'] %}completed{% endif %}">
+      <div class="step-dot">2</div>
+      <div class="step-label">Submitted</div>
+    </div>
+    {% if s == 'Rejected' %}
+    <div class="step rejected">
+      <div class="step-dot">&times;</div>
+      <div class="step-label">Rejected</div>
+    </div>
+    {% else %}
+    <div class="step {% if s == 'Approved' %}active{% elif s == 'Paid' %}completed{% endif %}">
+      <div class="step-dot">3</div>
+      <div class="step-label">Approved</div>
+    </div>
+    <div class="step {% if s == 'Paid' %}completed{% endif %}">
+      <div class="step-dot">4</div>
+      <div class="step-label">Paid</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if claim.limit_info.exceeded %}
+<div class="alert alert-warning animate-in" style="margin-bottom: 20px;">
+  <span>
+    <strong>Monthly Limit Exceeded ({{ claim.limit_info.month }} · {{ claim.category }}):</strong>
+    Cumulative spend is ${{ "%.2f"|format(claim.limit_info.existing_spend) }} against a
+    ${{ "%.2f"|format(claim.limit_info.monthly_limit) }} monthly threshold
+    (+${{ "%.2f"|format(claim.limit_info.excess_amount) }} over limit).
+  </span>
+</div>
+{% endif %}
+
+<div class="grid grid-2" style="align-items: start;">
+  <div class="grid" style="gap: 20px;">
+    <div class="card animate-in">
+      <div class="card-header">
+        <h3 class="card-title">Expense Details</h3>
+      </div>
+      <table>
+        <tbody>
+          <tr><td class="field-hint">Expense Date</td><td><strong>{{ claim.expense_date }}</strong></td></tr>
+          <tr><td class="field-hint">Category</td><td>{{ claim.category }}</td></tr>
+          <tr><td class="field-hint">Amount</td><td style="font-size: 18px; font-weight: 800;">${{ "%.2f"|format(claim.amount) }}</td></tr>
+          <tr><td class="field-hint">Payment Method</td><td>{{ claim.payment_method }}</td></tr>
+          <tr><td class="field-hint">Description</td><td>{{ claim.description }}</td></tr>
+          <tr>
+            <td class="field-hint">Receipt Reference</td>
+            <td>
+              {% if claim.receipt_reference %}
+                {% if claim.receipt_reference.startswith('uploads/receipts/') or claim.receipt_reference.startswith('sample_receipts/') %}
+                  <a href="{{ url_for('web.serve_receipt_file', filepath=claim.receipt_reference) }}" target="_blank">
+                    {{ claim.receipt_reference }} (Open Receipt)
+                  </a>
+                {% else %}
+                  <code>{{ claim.receipt_reference }}</code>
+                {% endif %}
+              {% else %}
+                <span class="field-hint">Pending upload (Draft)</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% if claim.reviewed_by_name %}
+          <tr><td class="field-hint">Reviewed By</td><td>{{ claim.reviewed_by_name }} ({{ claim.reviewed_at }})</td></tr>
+          <tr><td class="field-hint">Decision Note</td><td><strong>{{ claim.decision_note }}</strong></td></tr>
+          {% endif %}
+          {% if claim.payment_reference %}
+          <tr><td class="field-hint">Payment Date</td><td>{{ claim.payment_date }}</td></tr>
+          <tr><td class="field-hint">Payment Reference</td><td><strong>{{ claim.payment_reference }}</strong> (by {{ claim.paid_by_name }})</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if claim.status == 'Submitted' and current_user.role == 'manager' %}
+    <div class="card animate-in" style="border-left: 4px solid var(--primary);">
+      <div class="card-header">
+        <h3 class="card-title">Manager Decision</h3>
+      </div>
+      {% if claim.employee_id == current_user.employee_id %}
+        <div class="alert alert-error" style="margin: 0;">
+          <span>Self-approval is disabled: employees and managers cannot approve or reject their own claims.</span>
+        </div>
+      {% else %}
+        <form method="post" action="{{ url_for('web.review_claim_route', claim_id=claim.id) }}" class="grid" style="gap: 12px;">
+          <div class="form-group">
+            <label for="decision_note">Mandatory Decision Note / Rejection Reason *</label>
+            <textarea id="decision_note" name="decision_note" rows="3" placeholder="Provide approval confirmation or clear rejection reason…" required></textarea>
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <button type="submit" name="decision" value="Approved" class="btn btn-success">Approve Claim</button>
+            <button type="submit" name="decision" value="Rejected" class="btn btn-danger">Reject Claim</button>
+          </div>
+        </form>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if claim.status == 'Approved' and current_user.role == 'finance' %}
+    <div class="card animate-in" style="border-left: 4px solid var(--success);">
+      <div class="card-header">
+        <h3 class="card-title">Record Reimbursement Payment</h3>
+      </div>
+      <form method="post" action="{{ url_for('web.pay_claim_route', claim_id=claim.id) }}" class="grid" style="gap: 12px;">
+        <div class="form-group">
+          <label for="payment_date">Payment Date *</label>
+          <input id="payment_date" name="payment_date" type="date" max="{{ today_iso }}" value="{{ today_iso }}" required />
+        </div>
+        <div class="form-group">
+          <label for="payment_reference">Payment Reference (ACH / Wire / Batch ID) *</label>
+          <input id="payment_reference" name="payment_reference" type="text" placeholder="e.g., ACH-20261202-018" required />
+        </div>
+        <button type="submit" class="btn btn-success">Mark Claim as Paid</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card animate-in">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Immutable Audit History</h3>
+        <div class="field-hint">Every status change and decision note is preserved permanently.</div>
+      </div>
+    </div>
+
+    <div class="timeline">
+      {% for log in claim.audit_logs %}
+      <div class="timeline-item">
+        <div class="timeline-title">
+          {{ log.action }}
+          <span class="badge badge-{{ log.to_status|lower }}" style="margin-left: 6px;">{{ log.to_status }}</span>
+        </div>
+        <div class="timeline-meta">
+          {{ log.actor_name }} ({{ log.actor_employee_id }} · {{ log.actor_role }}) · {{ log.created_at }}
+        </div>
+        {% if log.note %}
+        <div class="timeline-note">{{ log.note }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

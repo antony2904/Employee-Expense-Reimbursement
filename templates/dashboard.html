@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · ExpenseFlow{% endblock %}
+{% block page_title %}Operations Dashboard{% endblock %}
+
+{% block content %}
+<div class="grid grid-4" style="margin-bottom: 22px;">
+  <div class="card card-hover kpi-card animate-in stagger-1">
+    <div class="kpi-label">My Total Claims</div>
+    <div class="kpi-value" data-count-to="{{ my_summary.total_count }}">{{ my_summary.total_count }}</div>
+    <div class="kpi-sub">Total claimed: ${{ "%.2f"|format(my_summary.total_amount) }}</div>
+  </div>
+
+  <div class="card card-hover kpi-card kpi-warning animate-in stagger-2">
+    <div class="kpi-label">Awaiting Approval</div>
+    <div class="kpi-value" data-count-to="{{ my_summary.by_status['Submitted'].amount }}" data-currency="true">
+      ${{ "%.2f"|format(my_summary.by_status['Submitted'].amount) }}
+    </div>
+    <div class="kpi-sub">{{ my_summary.by_status['Submitted'].count }} submitted claim(s)</div>
+  </div>
+
+  <div class="card card-hover kpi-card kpi-info animate-in stagger-3">
+    <div class="kpi-label">Approved (Unpaid)</div>
+    <div class="kpi-value" data-count-to="{{ my_summary.by_status['Approved'].amount }}" data-currency="true">
+      ${{ "%.2f"|format(my_summary.by_status['Approved'].amount) }}
+    </div>
+    <div class="kpi-sub">{{ my_summary.by_status['Approved'].count }} ready for finance payout</div>
+  </div>
+
+  <div class="card card-hover kpi-card kpi-success animate-in stagger-4">
+    <div class="kpi-label">Reimbursed (Paid)</div>
+    <div class="kpi-value" data-count-to="{{ my_summary.by_status['Paid'].amount }}" data-currency="true">
+      ${{ "%.2f"|format(my_summary.by_status['Paid'].amount) }}
+    </div>
+    <div class="kpi-sub">{{ my_summary.by_status['Paid'].count }} paid claim(s)</div>
+  </div>
+</div>
+
+{% if current_user.role == 'manager' %}
+<div class="card animate-in" style="margin-bottom: 22px; border-left: 4px solid var(--warning);">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Manager Approval Queue Snapshot ({{ pending_approvals|length }} pending)</h2>
+      <div class="field-hint">Only Submitted claims appear here. Draft claims and your own claims are excluded from self-approval.</div>
+    </div>
+    <a href="{{ url_for('web.approvals') }}" class="btn btn-primary btn-sm">Open Full Queue</a>
+  </div>
+  {% if pending_approvals %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Claim #</th>
+          <th>Employee</th>
+          <th>Date</th>
+          <th>Category</th>
+          <th>Description</th>
+          <th class="num">Amount</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in pending_approvals[:5] %}
+        <tr>
+          <td><a href="{{ url_for('web.claim_detail', claim_id=c.id) }}"><strong>{{ c.claim_number }}</strong></a></td>
+          <td>{{ c.employee_name }} <span class="field-hint">({{ c.department }})</span></td>
+          <td>{{ c.expense_date }}</td>
+          <td>{{ c.category }}</td>
+          <td>{{ c.description }}</td>
+          <td class="num">${{ "%.2f"|format(c.amount) }}</td>
+          <td><a class="btn btn-secondary btn-sm" href="{{ url_for('web.claim_detail', claim_id=c.id) }}">Review</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="field-hint" style="margin: 0;">All submitted team claims have been reviewed.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if current_user.role == 'finance' %}
+<div class="card animate-in" style="margin-bottom: 22px; border-left: 4px solid var(--success);">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Finance Payout Queue ({{ pending_payouts|length }} approved)</h2>
+      <div class="field-hint">Approved claims ready to be marked Paid with payment date &amp; reference.</div>
+    </div>
+    <a href="{{ url_for('web.finance_queue') }}" class="btn btn-success btn-sm">Open Payout Queue</a>
+  </div>
+  {% if pending_payouts %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Claim #</th>
+          <th>Employee</th>
+          <th>Department</th>
+          <th>Approved By</th>
+          <th class="num">Amount</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in pending_payouts[:5] %}
+        <tr>
+          <td><a href="{{ url_for('web.claim_detail', claim_id=c.id) }}"><strong>{{ c.claim_number }}</strong></a></td>
+          <td>{{ c.employee_name }}</td>
+          <td>{{ c.department }}</td>
+          <td>{{ c.reviewed_by_name or '-' }}</td>
+          <td class="num">${{ "%.2f"|format(c.amount) }}</td>
+          <td><a class="btn btn-success btn-sm" href="{{ url_for('web.claim_detail', claim_id=c.id) }}">Record Payment</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="field-hint" style="margin: 0;">No approved claims are awaiting reimbursement.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="grid grid-3" style="align-items: start;">
+  <div class="card animate-in" style="grid-column: span 2;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">My Expense Claims</h2>
+        <div class="field-hint">Full history including Drafts, Rejected claims (with reasons), and Paid reimbursements.</div>
+      </div>
+      <a href="{{ url_for('web.new_claim') }}" class="btn btn-primary btn-sm">+ Submit Claim</a>
+    </div>
+
+    {% if my_claims %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Claim #</th>
+            <th>Date</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th class="num">Amount</th>
+            <th>Status</th>
+            <th>Note / Ref</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in my_claims %}
+          <tr>
+            <td>
+              <a href="{{ url_for('web.claim_detail', claim_id=c.id) }}"><strong>{{ c.claim_number }}</strong></a>
+              {% if c.limit_info.exceeded %}
+                <span class="badge badge-rejected" title="Exceeds monthly category limit">Over Limit</span>
+              {% endif %}
+            </td>
+            <td>{{ c.expense_date }}</td>
+            <td>{{ c.category }}</td>
+            <td>{{ c.description }}</td>
+            <td class="num">${{ "%.2f"|format(c.amount) }}</td>
+            <td><span class="badge badge-{{ c.status|lower }}">{{ c.status }}</span></td>
+            <td class="field-hint">
+              {% if c.status == 'Paid' %}
+                {{ c.payment_reference }} ({{ c.payment_date }})
+              {% elif c.decision_note %}
+                {{ c.decision_note }}
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="field-hint">You haven't created any expense claims yet. Click "+ Submit Claim" to start.</p>
+    {% endif %}
+  </div>
+
+  <div class="card animate-in">
+    <div class="card-header">
+      <h2 class="card-title">Monthly Category Limits</h2>
+    </div>
+    <p class="field-hint" style="margin-top: 0;">Your non-rejected spend across all months vs. monthly policy caps.</p>
+    {% for lim in category_limits %}
+      {% set cat_total = my_summary.by_category.get(lim.category, {}).get('amount', 0.0) %}
+      {% set pct = (cat_total / lim.monthly_limit * 100) if lim.monthly_limit > 0 else 0 %}
+      <div class="meter-row">
+        <div class="meter-header">
+          <span><strong>{{ lim.category }}</strong></span>
+          <span>${{ "%.0f"|format(cat_total) }} / ${{ "%.0f"|format(lim.monthly_limit) }}</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill {% if pct > 100 %}warn{% endif %}" data-percent="{{ pct }}"></div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

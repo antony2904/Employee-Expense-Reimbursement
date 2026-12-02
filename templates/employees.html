@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Employee Profiles · ExpenseFlow{% endblock %}
+{% block page_title %}Employee Directory &amp; Profiles{% endblock %}
+
+{% block content %}
+<div class="grid grid-3" style="align-items: start;">
+  <div class="card animate-in" style="grid-column: span 2;">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Company Roster ({{ employees|length }} employees)</h2>
+        <div class="field-hint">Profiles with Employee ID, Name, Department, Email, and Workflow Role.</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Employee ID</th>
+            <th>Name</th>
+            <th>Department</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Summary</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for emp in employees %}
+          <tr>
+            <td><strong>{{ emp.employee_id }}</strong></td>
+            <td>{{ emp.name }}</td>
+            <td>{{ emp.department }}</td>
+            <td>{{ emp.email }}</td>
+            <td><span class="role-pill role-pill-dark">{{ emp.role }}</span></td>
+            <td>
+              <a href="{{ url_for('web.employee_print_summary', employee_id=emp.employee_id) }}" class="btn btn-secondary btn-sm">
+                Printable Summary
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card animate-in">
+    <div class="card-header">
+      <h2 class="card-title">Create Employee Profile</h2>
+    </div>
+    <form method="post" action="{{ url_for('web.employees') }}" class="grid" style="gap: 12px;">
+      <div class="form-group">
+        <label for="employee_id">Employee ID *</label>
+        <input id="employee_id" name="employee_id" type="text" placeholder="EMP-026" required />
+      </div>
+      <div class="form-group">
+        <label for="name">Full Name *</label>
+        <input id="name" name="name" type="text" placeholder="Jordan Taylor" required />
+      </div>
+      <div class="form-group">
+        <label for="department">Department *</label>
+        <select id="department" name="department" required>
+          {% for dept in departments %}
+            <option value="{{ dept }}">{{ dept }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="email">Corporate Email *</label>
+        <input id="email" name="email" type="email" placeholder="jordan.taylor@northstar.io" required />
+      </div>
+      <div class="form-group">
+        <label for="role">Workflow Role *</label>
+        <select id="role" name="role" required>
+          <option value="employee">Employee</option>
+          <option value="manager">Manager</option>
+          <option value="finance">Finance</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="password">Initial Password *</label>
+        <input id="password" name="password" type="password" value="password123" required />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Create Profile</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
